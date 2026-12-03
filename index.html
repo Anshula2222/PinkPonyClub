@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pink Pony Club · beat the pink tax</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="sparkles"></div>
+<canvas id="confetti"></canvas>
+
+<header id="hud">
+  <div id="mascot" title="Pet me!"></div>
+  <div class="hud-main">
+    <div class="hud-top">
+      <div class="brand">Pink Pony Club<small>spot the pink tax · swap smart · teach the pony</small></div>
+      <div class="levelname" id="levelName"></div>
+    </div>
+    <div class="xpbar"><div id="xpFill"></div></div>
+    <div class="chips" id="chips"></div>
+  </div>
+  <input class="nameinput" id="nameInput" maxlength="20" placeholder="your name" aria-label="your name">
+</header>
+
+<nav id="nav">
+  <button data-view="hunt" class="active">✿ Hunt</button>
+  <button data-view="swipe">♥ Swipe &amp; Train</button>
+  <button data-view="lab">✦ Lab</button>
+  <button data-view="quest">★ Quests</button>
+  <button data-view="club">❀ Club</button>
+  <button data-view="board">♛ Board</button>
+</nav>
+
+<main>
+  <!-- HUNT -->
+  <section id="v-hunt" class="view active">
+    <div class="card hero">
+      <svg id="radar" viewBox="0 0 150 150" aria-hidden="true">
+        <defs>
+          <radialGradient id="rg" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffe6f1"/><stop offset="1" stop-color="#efe5ff"/></radialGradient>
+          <linearGradient id="sw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff7eb8" stop-opacity="0"/><stop offset="1" stop-color="#ff7eb8" stop-opacity=".75"/></linearGradient>
+        </defs>
+        <circle cx="75" cy="75" r="72" fill="url(#rg)" stroke="#fff" stroke-width="3"/>
+        <circle cx="75" cy="75" r="48" fill="none" stroke="#dcc9ff" stroke-width="1.5"/>
+        <circle cx="75" cy="75" r="24" fill="none" stroke="#dcc9ff" stroke-width="1.5"/>
+        <path d="M75 3V147M3 75H147" stroke="#dcc9ff" stroke-width="1.5"/>
+        <path class="sweep" d="M75 75 L75 4 A71 71 0 0 1 135 38 Z" fill="url(#sw)"/>
+        <circle class="blip" cx="104" cy="48" r="4" fill="#ec4f9e"/>
+        <circle class="blip" cx="52" cy="98" r="4" fill="#a97df0" style="animation-delay:.8s"/>
+        <circle class="blip" cx="96" cy="108" r="4" fill="#ff7eb8" style="animation-delay:1.5s"/>
+        <circle cx="75" cy="75" r="4" fill="#5d3a99"/>
+      </svg>
+      <div>
+        <h2>Pink Tax Radar</h2>
+        <p class="sub" id="heroText">Loading real data…</p>
+        <div class="gapbars" id="gapbars"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <input id="q" placeholder="Search real products… (razor, shampoo, deodorant)" autocomplete="off">
+        <button class="btn" id="live" style="flex:0 0 auto">Search live ✦</button>
+      </div>
+      <div class="pills" id="catPills"></div>
+      <div class="pills" id="modePills"></div>
+      <p class="sub" id="liveNote" style="margin:4px 0 0"></p>
+    </div>
+    <div class="grid" id="grid"></div>
+    <p style="text-align:center"><button class="btn soft" id="more">Show more</button></p>
+  </section>
+
+  <!-- SWIPE -->
+  <section id="v-swipe" class="view">
+    <div class="card">
+      <h2>Swipe &amp; Train the Twin Matcher</h2>
+      <p class="sub">A pink product on the left, a possible “twin” on the right. Swipe <b>right (♥)</b> if it's basically the same product, <b>left (✖)</b> if not. Every swipe teaches the model live. It shows you the pairs it's most unsure about. (Drag, tap the buttons, or use ← →)</p>
+    </div>
+    <div id="deck"></div>
+    <div class="swipebtns"><button class="no" id="swNo" aria-label="not a twin">✖</button><button class="yes" id="swYes" aria-label="good twin">♥</button></div>
+    <div class="card"><h3>What the pony has learned</h3><p class="sub" id="swStats"></p><div class="wbars" id="swBars"></div></div>
+  </section>
+
+  <!-- LAB -->
+  <section id="v-lab" class="view">
+    <div class="card">
+      <h2>Model 1 · The Pink Detector</h2>
+      <p class="sub">Logistic regression trained <b>in your browser</b> on real products. It learns which words signal “marketed to women”, with the obvious gender words hidden so it can't cheat.</p>
+      <div class="row">
+        <div><small class="sub">Epochs: <b id="epV">25</b></small><input type="range" id="ep" min="5" max="60" value="25"></div>
+        <div><small class="sub">Learning rate: <b id="lrV">0.8</b></small><input type="range" id="lr" min="0.1" max="2" step="0.1" value="0.8"></div>
+        <button class="btn" id="train" style="flex:0 0 auto">Train the pony ✦</button>
+      </div>
+      <div class="legend"><span><i style="background:#ec4f9e"></i>training loss</span><span><i style="background:#8a5ad6"></i>held-out test loss</span></div>
+      <canvas id="chart"></canvas>
+      <div class="metrics" id="metrics"></div>
+    </div>
+    <div class="card">
+      <h3>Words the model links to “pink” marketing</h3>
+      <div class="words" id="wPink"></div>
+      <h3 style="margin-top:12px">Words it links to everything else</h3>
+      <div class="words" id="wOther"></div>
+    </div>
+    <div class="card">
+      <h3>Try it: is this product name pink-coded?</h3>
+      <input class="tryout" id="try" value="Silk smooth rose petal moisturizing body lotion">
+      <div class="bigmeter"><div id="tryBar"></div></div>
+      <div class="words" id="tryWhy"></div>
+    </div>
+    <div class="card">
+      <h3>Sneaky pink hall of fame</h3>
+      <p class="sub">Products with <b>no</b> gender keyword that the model still scores as pink-coded. This is hidden gendered marketing, not a verdict, so use it as a clue.</p>
+      <div class="grid" id="sneaky"></div>
+    </div>
+    <div class="card">
+      <h2>Model 2 · The Twin Matcher</h2>
+      <p class="sub">Online learner that ranks the best swap for a product. It learns from your swipes.</p>
+      <div class="wbars" id="labBars"></div>
+      <p style="margin:10px 0 0"><button class="btn soft sm" id="resetMatcher">Reset what it learned</button></p>
+    </div>
+    <div class="card">
+      <details><summary>Honest notes: where this can go wrong</summary>
+        <p class="sub">• <b>Weak labels:</b> “pink” = the product name, category or label contains a women's keyword. Some women's products carry no keyword, so they sit in the “other” class as noise.<br>
+        • <b>Imbalance:</b> few products are pink-labelled, so we weight that class and judge by F1 on held-out data. Accuracy alone would be misleading.<br>
+        • <b>Data skew:</b> Open Beauty Facts is crowd-sourced, with more European products than anywhere else. Prices come from Open Prices contributors and are sparse.<br>
+        • <b>Not a verdict:</b> a high score means “words look pink-coded”. It doesn't prove a company overcharges.</p>
+      </details>
+    </div>
+  </section>
+
+  <!-- QUESTS -->
+  <section id="v-quest" class="view">
+    <div class="card"><h2>Your pony stats</h2><div class="stats" id="stats"></div></div>
+    <div class="card"><h3>Monthly challenge: make 3 swaps</h3><div class="bar"><div id="challBar"></div></div><p class="sub" id="challText" style="margin:0"></p></div>
+    <div class="card">
+      <h3>Price Quest: help the club fill in real prices</h3>
+      <p class="sub">The best swaps need prices. Add one you've seen in a shop (+10 XP). It improves the Radar for everyone using your data.</p>
+      <div id="quests"></div>
+      <p style="margin:8px 0 0"><button class="btn soft sm" id="shuffleQ">Shuffle quests</button></p>
+    </div>
+    <div class="card"><h3>Badges</h3><div class="badges" id="badges"></div></div>
+    <div class="card"><h3>Your swaps</h3><div id="swapList"></div></div>
+  </section>
+
+  <!-- CLUB -->
+  <section id="v-club" class="view">
+    <div class="card">
+      <h2>Share a rec with the club</h2>
+      <div class="row" style="margin-bottom:10px">
+        <input id="pName" maxlength="70" placeholder="Product you love">
+        <select id="pCat"></select>
+        <input id="pPrice" type="number" min="0" step="0.01" placeholder="Price">
+        <select id="pCur" style="max-width:90px"><option>EUR</option><option>GBP</option><option>USD</option></select>
+      </div>
+      <input id="pFor" maxlength="70" placeholder="Pink product it replaces (optional)" style="margin-bottom:10px">
+      <textarea id="pNote" rows="2" maxlength="300" placeholder="Why do you love it? Is it a smarter swap?"></textarea>
+      <div class="row" style="margin-top:10px"><input type="file" id="pPhoto" accept="image/*"><button class="btn" id="postBtn" style="flex:0 0 auto">Post to the club ♥</button></div>
+    </div>
+    <div id="posts"></div>
+  </section>
+
+  <!-- BOARD -->
+  <section id="v-board" class="view">
+    <div class="card"><h2>♛ Top ponies</h2><p class="sub">Ranked by XP. (Demo members are placeholders until this has a shared backend.)</p><table id="boardTable"></table></div>
+  </section>
+</main>
+
+<footer>Product data © <a href="https://world.openbeautyfacts.org" target="_blank" rel="noopener">Open Beauty Facts</a> &amp; <a href="https://prices.openfoodfacts.org" target="_blank" rel="noopener">Open Prices</a> contributors, ODbL · <span id="dataStamp"></span></footer>
+
+<div id="modal"><div id="modalbox"><button class="close" id="modalClose" aria-label="close">✖</button><div id="modalBody"></div></div></div>
+<div id="toast"></div>
+
+<script src="data/real-data.js"></script>
+<script src="js/ml.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
