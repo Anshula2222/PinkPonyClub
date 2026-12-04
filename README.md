@@ -1,18 +1,15 @@
 # Pink Pony Club
 
-Beat the pink tax: a gamified community app built at a minihackathon.
+Beat the pink tax: a gamified community app built at a minihackathon. US-first, prices in USD.
 
-- **Hunt** real products (Open Beauty Facts) and see real crowd-sourced prices (Open Prices)
-- **Swipe & Train** a Twin Matcher model by labelling swap pairs
-- **Lab**: a from-scratch Pink Detector (logistic regression) trained in the browser
-- **Quests, Club, Board**: XP, badges, community recs and ratings
+- **Files**: 10 hard-coded, documented pink-tax cases with their men's/boys' twins. Every number is quoted from the cited source (NYC DCA 2015 "From Cradle to Cane", TIME). Pairs with published prices show them; the others show the study's category average, labelled as such.
+- **Shelf**: real products with photos (Open Beauty Facts) and real shop prices (Open Prices), US shelves by default; you can add prices yourself.
+- **Quests / Club / Board**: XP, badges, community recs and ratings (stored locally in the browser).
 
 ## Run
-Open `index.html` in a browser. No install or server needed.
+Open `index.html`. No install or server needed.
 
-## Refresh the data
-`node scripts/fetch-data.mjs` (Node 18+). It pulls real products and prices into `data/real-data.js`.
-`node scripts/selftest.mjs` checks that the models learn.
+## Refresh the shelf data
+`node scripts/fetch-data.mjs` (Node 18+, about 10 minutes because the APIs are rate limited). Writes `data/real-data.js`.
 
-Data © Open Beauty Facts and Open Prices contributors (ODbL).
-Community posts, ratings and the leaderboard are stored locally in the browser (demo).
+Shelf data © Open Beauty Facts and Open Prices contributors (ODbL).

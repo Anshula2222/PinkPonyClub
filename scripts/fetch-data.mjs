@@ -101,7 +101,7 @@ for (const [tag, group] of CATEGORIES) {
         qty: (p.quantity || "").trim(), q: parseQty(p.quantity),
         cat: group, tags: (p.categories_tags || []).map(t => t.replace(/^\w\w:/, "")).slice(0, 8),
         img: p.image_front_small_url || p.image_front_url || "",
-        country: (p.countries_tags || [])[0]?.replace(/^\w\w:/, "") || "",
+        country: (p.countries_tags || [])[0]?.replace(/^\w\w:/, "") || "", us: (p.countries_tags || []).includes("en:united-states"),
         gender: genderOf(p),
       });
     }
@@ -134,6 +134,35 @@ console.log("prices seen:", pricesSeen, "products with prices:", priceByCode.siz
 const guessCat = t => /razor|blade|shav|hair-removal|epilat/.test(t) ? "Razors" : /deodor|antiperspir/.test(t) ? "Deodorant"
   : /shampoo|conditioner|hair/.test(t) ? "Hair care" : /shower|body-wash|bath/.test(t) ? "Body wash"
   : /cream|lotion|sun|moistur|serum|skin|face|hand|lip|makeup|cosmetic/.test(t) ? "Skin care" : /parfum|perfume|eau-de|cologne/.test(t) ? "Fragrance" : "Other";
+// ---- 1b. US-focused passes: more products sold in the United States, plus US women-marketed products
+const mk = (p, group) => {
+  const name = (p.product_name || p.generic_name || "").trim(); if (!name || !p.code) return null;
+  const tags = (p.categories_tags || []).map(t => t.replace(/^\w\w:/, ""));
+  return { code: p.code, name, brand: (p.brands || "").split(",")[0].trim(), qty: (p.quantity || "").trim(), q: parseQty(p.quantity),
+    cat: group || guessCat(tags.join(" ") + " " + name.toLowerCase()), tags: tags.slice(0, 8), img: p.image_front_small_url || p.image_front_url || "",
+    country: "united-states", us: true, gender: genderOf(p) };
+};
+const addUS = (items, group) => { let n = 0; for (const p of items) { const r = mk(p, group); if (!r) continue; const old = products.get(r.code); if (old) { old.us = true; } else { products.set(r.code, r); n++; } } return n; };
+for (const [tag, group] of CATEGORIES) {
+  for (let page = 1; page <= 2; page++) {
+    try {
+      const d = await getJson(`https://world.openbeautyfacts.org/api/v2/search?categories_tags=${encodeURIComponent(tag)}&countries_tags=en:united-states&page_size=100&page=${page}&fields=${FIELDS}`);
+      const n = addUS(d.products || [], group); console.log(`US ${tag} p${page}: ${(d.products || []).length} (+${n} new)`);
+      if ((d.products || []).length < 100) break;
+    } catch (e) { console.warn("US skip", tag, e.message); break; }
+    await sleep(6500);
+  }
+  await sleep(6500);
+}
+for (const term of ["women", "for her", "lady", "girls", "feminine", "venus", "secret", "dove", "olay", "nivea", "shea", "rose"]) {
+  try {
+    const d = await getJson(`https://world.openbeautyfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(term)}&tagtype_0=countries&tag_contains_0=contains&tag_0=united-states&search_simple=1&action=process&json=1&page_size=100&fields=${FIELDS}`);
+    const n = addUS(d.products || []); console.log(`US term "${term}": ${(d.products || []).length} (+${n} new)`);
+  } catch (e) { console.warn("US term skip", term, e.message); }
+  await sleep(6500);
+}
+console.log("products after US passes:", products.size, "US:", [...products.values()].filter(p => p.us).length);
+
 const missing = [...priceByCode.keys()].filter(c => !products.has(c));
 console.log("fetching", missing.length, "price-bearing products by barcode (batched)");
 for (let i = 0; i < missing.length; i += 50) {
@@ -146,7 +175,7 @@ for (let i = 0; i < missing.length; i += 50) {
       products.set(p.code, {
         code: p.code, name, brand: (p.brands || "").split(",")[0].trim(), qty: (p.quantity || "").trim(), q: parseQty(p.quantity),
         cat: guessCat(tags.join(" ") + " " + name.toLowerCase()), tags: tags.slice(0, 8),
-        img: p.image_front_small_url || p.image_front_url || "", country: (p.countries_tags || [])[0]?.replace(/^\w\w:/, "") || "",
+        img: p.image_front_small_url || p.image_front_url || "", country: (p.countries_tags || [])[0]?.replace(/^\w\w:/, "") || "", us: (p.countries_tags || []).includes("en:united-states"),
         gender: genderOf(p),
       });
     }
@@ -162,14 +191,14 @@ for (const [code, list] of priceByCode) {
   const p = products.get(code); if (!p) continue;
   const unitOnly = list.filter(x => x.per === "UNIT");
   if (!unitOnly.length) continue;
-  const cur = Object.entries(unitOnly.reduce((m, x) => (m[x.currency] = (m[x.currency] || 0) + 1, m), {})).sort((a, b) => b[1] - a[1])[0][0];
+  const cur = unitOnly.some(x => x.currency === "USD") ? "USD" : Object.entries(unitOnly.reduce((m, x) => (m[x.currency] = (m[x.currency] || 0) + 1, m), {})).sort((a, b) => b[1] - a[1])[0][0];
   const same = unitOnly.filter(x => x.currency === cur);
   p.price = +median(same.map(x => x.price)).toFixed(2); p.currency = cur; p.priceN = same.length; p.priceDate = same.map(x => x.date).sort().pop();
   withPrice++;
 }
 
 const arr = [...products.values()].filter(p => p.img || p.price);
-const stats = { total: arr.length, withPrice, women: arr.filter(p => p.gender === "women").length, men: arr.filter(p => p.gender === "men").length };
+const stats = { total: arr.length, withPrice, us: arr.filter(p => p.us).length, usPriced: arr.filter(p => p.us && p.price).length, women: arr.filter(p => p.gender === "women").length, men: arr.filter(p => p.gender === "men").length };
 console.log("final:", stats);
 
 mkdirSync(dirname(OUT), { recursive: true });
